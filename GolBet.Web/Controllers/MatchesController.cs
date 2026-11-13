@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;   // SelectList
 using Microsoft.AspNetCore.Authorization;
 using GolBet.Repositories.Data;
+using GolBet.Services.Implementations;
+using System.Security.Principal;
 namespace GolBet.Web.Controllers;
 
 
@@ -29,39 +31,37 @@ public class MatchesController(IMatchService matchService) : Controller
  
         return View(match);
     }
-    private readonly ITeamService? _teamService;
-    /* After being a dummy, I realized each match already contains the teams
-        it means I made a lot of unnecessary things to teams.
-        Then I also saw the message of just putting the string on the index function.
-        The deltatime guys are yelling at me, what do I do?
-       I've got an idea, I'll just make another page
-       Post methods should be called through post declared functions
-        calling them without declaring will disallow it and cause error,
-        better is not putting the method as post unless it saves something in the database.
-    */
-    public async Task<IActionResult> IndexByTeams(string? homeTeam,string? awayTeam)
+    public async Task<IActionResult> IndexSpecific(MatchStatus? status, string? homeTeam,string? awayTeam)
     {
+        ViewBag.CurrentStatus= status;
         ViewBag.homeTeam=homeTeam;
         ViewBag.awayTeam=awayTeam;
-        var board = await _matchService.GetForTeamsAsync(homeTeam,awayTeam);
+        var board = await _matchService.GetForSpecificAsync(status,homeTeam,awayTeam);
         return View(board);
     }
-    // GET /Matches/Create    
+    // GET /Matches/Create
+    
+    private ITeamService? _teamService;
+    /*[Authorize(Roles = DbSeeder.AdminRole)]
+    public ITeamService TeamsController(ITeamService teamService)
+        => _teamService = teamService;*/
+    
     [Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can create matches
     public async Task<IActionResult> Create()
     {
-        await LoadTeamsAsync();
-        return View(new MatchFormDto());
+        // //There's an error here.
+        // await LoadTeamsAsync();
+        // return View(new MatchFormDto());
+        return View();
     }
     
-    [HttpPost, ValidateAntiForgeryToken]
-    
-    [Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can create matches
+    [HttpPost, ValidateAntiForgeryToken,
+    Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can create matches
     public async Task<IActionResult> Create(MatchFormDto dto)
     {
         if (!ModelState.IsValid)
         {
-            await LoadTeamsAsync();
+            //await LoadTeamsAsync();
             return View(dto);
         }
     
@@ -87,5 +87,60 @@ public class MatchesController(IMatchService matchService) : Controller
     {
         var teams = await _teamService.GetAllAsync();
         ViewBag.Teams = new SelectList(teams, "Id", "Name");
+    }
+    // POST /Matches/Start/5
+    [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = DbSeeder.AdminRole)]
+    public async Task<IActionResult> Start(int id)
+    {
+        try
+        {
+            await _matchService.StartMatchAsync(id);
+            TempData["Success"] = "¡Partido en juego! Las apuestas quedaron cerradas.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+    
+        return RedirectToAction(nameof(Detail), new { id });
+    }
+ 
+    // GET /Matches/Close/5  -> the score form
+    [Authorize(Roles = DbSeeder.AdminRole)]
+    public async Task<IActionResult> Close(int id)
+    {
+        var match = await _matchService.GetDetailAsync(id);
+        if (match is null) return NotFound();
+    
+        ViewBag.Match = match;   // header data for the view
+        return View(new MatchResultFormDto { MatchId = id });
+    }
+ 
+    // POST /Matches/Close  -> close and resolve
+    [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = DbSeeder.AdminRole)]
+    public async Task<IActionResult> Close(MatchResultFormDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Match = await _matchService.GetDetailAsync(dto.MatchId);
+            return View(dto);
+        }
+    
+        try
+        {
+            var summary = await _matchService.CloseMatchAsync(dto);
+            TempData["Success"] =
+                $"Partido cerrado {dto.HomeGoals}-{dto.AwayGoals}. " +
+                $"{summary.ResolvedBets} apuestas resueltas: {summary.WonBets} ganadas, " +
+                $"{summary.TotalPaid:N0} FutCoins pagados.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+    
+        return RedirectToAction(nameof(Detail), new { id = dto.MatchId });
     }
 }

@@ -34,9 +34,11 @@ public class MatchRepository : GenericRepository<Match>, IMatchRepository
         }
         return await query.OrderBy(m => m.Date).ToListAsync();
     }
-    public async Task<IEnumerable<Match>> GetForTeamsAsync(string? homeTeam, string? awayTeam)
+    public async Task<IEnumerable<Match>> GetForSpecificAsync(MatchStatus? status=null,
+        string? homeTeam=null, string? awayTeam=null)
     {
         var query = _dbSet
+            .Include(m => m.Status)
             .Include(m => m.HomeTeam)
             .Include(m => m.AwayTeam)
             .Where(m => m.IsActive)
