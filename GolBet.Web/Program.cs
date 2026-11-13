@@ -53,6 +53,7 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddAutoMapper(typeof(MappingProfile));
  
 // Business services
+builder.Services.AddScoped<ITeamService, TeamService>();//To help MatchController
 builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddScoped<IBetService, BetService>();
 

@@ -5,14 +5,13 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;   // SelectList
 using Microsoft.AspNetCore.Authorization;
 using GolBet.Repositories.Data;
-using GolBet.Services.Implementations;
-using System.Security.Principal;
 namespace GolBet.Web.Controllers;
 
-
-public class MatchesController(IMatchService matchService) : Controller
+//Can't put team service somewhere else. Already tried.
+public class MatchesController(IMatchService matchService, ITeamService teamService) : Controller
 {
     private readonly IMatchService _matchService = matchService;
+    
 
     // GET /Matches            -> all matches
     // GET /Matches?status=Scheduled -> filtered board
@@ -40,28 +39,22 @@ public class MatchesController(IMatchService matchService) : Controller
         return View(board);
     }
     // GET /Matches/Create
-    
-    private ITeamService? _teamService;
-    /*[Authorize(Roles = DbSeeder.AdminRole)]
-    public ITeamService TeamsController(ITeamService teamService)
-        => _teamService = teamService;*/
-    
+    // Shows the view from match. Needs _teamService to work
     [Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can create matches
     public async Task<IActionResult> Create()
     {
-        // //There's an error here.
-        // await LoadTeamsAsync();
-        // return View(new MatchFormDto());
-        return View();
+        await LoadTeamsAsync();
+        return View(new MatchFormDto());
     }
     
-    [HttpPost, ValidateAntiForgeryToken,
-    Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can create matches
+    [HttpPost, ValidateAntiForgeryToken]
+    [Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can create matches
+    //Posts the new match
     public async Task<IActionResult> Create(MatchFormDto dto)
     {
         if (!ModelState.IsValid)
         {
-            //await LoadTeamsAsync();
+            await LoadTeamsAsync();
             return View(dto);
         }
     
@@ -78,11 +71,29 @@ public class MatchesController(IMatchService matchService) : Controller
             return View(dto);
         }
     }
-    
-    // GET /Matches/Edit/5  y  POST /Matches/Edit  siguen el mismo molde
-    // (con GetForEditAsync y UpdateAsync);
-    // POST /Matches/Deactivate/5 es idéntico al de Teams.
+    // GET /Matches/Edit/5
+    [Authorize(Roles = DbSeeder.AdminRole)]
+    public async Task<IActionResult> Edit(int id)
+    {
+        var dto = await _matchService.GetForEditAsync(id);
+        if (dto is null) return NotFound();
+        await LoadTeamsAsync();
+        return View(dto);
+    }
+    [Authorize(Roles = DbSeeder.AdminRole)]   // only Admins can edit matches
+    [HttpPost, ValidateAntiForgeryToken]
+    // Posts
+    public async Task<IActionResult> Edit(MatchFormDto dto)
+    {
+        if (!ModelState.IsValid) return View(dto);
 
+        await _matchService.UpdateAsync(dto);
+        TempData["Success"] = $"Partido «{dto.HomeTeamId} vs {dto.AwayTeamId}» actualizado.";
+        return RedirectToAction(nameof(Index));
+    }
+    // POST /Matches/Deactivate/5 es idéntico al de Teams.
+    private readonly ITeamService _teamService = teamService;
+    
     private async Task LoadTeamsAsync()
     {
         var teams = await _teamService.GetAllAsync();

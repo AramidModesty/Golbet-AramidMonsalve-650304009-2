@@ -1,6 +1,7 @@
 @* GolBet.Web/Views/Matches/_MatchForm.cshtml *@
 @model GolBet.Services.DTOs.MatchFormDto
- 
+<!--Checks the name of the file where it is being executed.
+Then executes this.-->
 <form asp-action="@(Model.Id == 0 ? "Create" : "Edit")" method="post" class="col-lg-7">
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
