@@ -1,4 +1,5 @@
 using AutoMapper;
+using Microsoft.Extensions.Logging;
 using GolBet.Entities;
 using GolBet.Entities.Enums;
 using GolBet.Repositories.Interfaces;
@@ -13,18 +14,22 @@ public class BetService : IBetService
     private readonly IBetRepository _betRepository;
     private readonly IMatchRepository _matchRepository;
     private readonly UserManager<AppUser> _userManager;
+    private readonly ILogger<BetService> _logger;
     private readonly IMapper _mapper;
- 
+
     public BetService(
         IBetRepository betRepository,
         IMatchRepository matchRepository,
         UserManager<AppUser> userManager,
-        IMapper mapper)
+        ILogger<BetService> logger,
+        IMapper mapper
+        )
     {
         _betRepository = betRepository;
         _matchRepository = matchRepository;
         _userManager = userManager;
         _mapper = mapper;
+        _logger = logger;
     }
  
     public async Task PlaceBetAsync(string userId, BetFormDto dto)

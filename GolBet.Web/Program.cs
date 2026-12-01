@@ -1,3 +1,4 @@
+using Serilog; // logging framework.
 using GolBet.Repositories.Data;
 using Microsoft.EntityFrameworkCore;
 using GolBet.Repositories.Implementations; // imports always at the top of file. This for C#
@@ -9,11 +10,18 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using GolBet.Entities;
 
+
 var culture = new CultureInfo("es-CO");
 CultureInfo.DefaultThreadCurrentCulture = culture;
 CultureInfo.DefaultThreadCurrentUICulture = culture;
  
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(args); 
+
+  
+
+builder.Host.UseSerilog((context, config) => 
+
+    config.ReadFrom.Configuration(context.Configuration)); 
 
 builder.Services.AddControllersWithViews();
 
@@ -81,13 +89,12 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+app.UseSerilogRequestLogging(); 
 
 app.UseRouting();
 
 app.UseAuthentication();   // who are you?  (reads the cookie, builds User)
 app.UseAuthorization();    // may you do this?  (evaluates [Authorize])
-
-//There was a third one here, I erased it as it didn't seem to do anything. //app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",

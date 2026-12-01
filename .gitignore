@@ -484,7 +484,8 @@ $RECYCLE.BIN/
 # The settings of database are here.
 # Can ignore with git update-index --skip-worktree GolBet.Web/appsettings.json
 #  in the local place after being made
-GolBet.Web/appsettings.json
+# If we make a change that should be in appsettings, we just comment the line
+# GolBet.Web/appsettings.json
 
 # Logs belong to the environment
 Logs/
