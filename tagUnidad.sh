@@ -4,4 +4,4 @@ git commit -m "Add match lifecycle and automatic bet resolution with payouts (Mo
 git push #To push the commit to the web
 
 git tag modulo-9 #To mark the commit
-git push origin modulo-8 #To push the tag to the web
+git push origin modulo-9 #To push the tag to the web

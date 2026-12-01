@@ -480,6 +480,11 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# The settings of database are here.
 # Can ignore with git update-index --skip-worktree GolBet.Web/appsettings.json
-# in the local place after being made
+#  in the local place after being made
 GolBet.Web/appsettings.json
+
+# Logs belong to the environment
+Logs/

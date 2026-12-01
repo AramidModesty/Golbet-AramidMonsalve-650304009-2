@@ -1,0 +1,1 @@
+Install-Package Serilog.AspNetCore -Version 8.0.3

@@ -13,6 +13,6 @@ Disfruten del Api
 Aramid Monsalve
     
 #### Con base de las guias de:
-Carlos J Díaz S
+Carlos J Diaz S
 
-Código de curso: 650304009-2 (ITM)
+Codigo de curso: 650304009-2 (ITM)
