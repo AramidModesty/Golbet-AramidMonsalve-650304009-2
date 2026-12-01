@@ -1,12 +1,12 @@
 using AutoMapper;
-using Microsoft.Extensions.Logging;
 using GolBet.Entities;
 using GolBet.Entities.Enums;
 using GolBet.Repositories.Interfaces;
 using GolBet.Services.DTOs;
 using GolBet.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
- 
+using Microsoft.Extensions.Logging;
+
 namespace GolBet.Services.Implementations;
  
 public class BetService : IBetService
@@ -14,15 +14,14 @@ public class BetService : IBetService
     private readonly IBetRepository _betRepository;
     private readonly IMatchRepository _matchRepository;
     private readonly UserManager<AppUser> _userManager;
-    private readonly ILogger<BetService> _logger;
     private readonly IMapper _mapper;
-
+    private readonly ILogger<BetService> _logger;
     public BetService(
         IBetRepository betRepository,
         IMatchRepository matchRepository,
         UserManager<AppUser> userManager,
-        ILogger<BetService> logger,
-        IMapper mapper
+        IMapper mapper,
+        ILogger<BetService> logger
         )
     {
         _betRepository = betRepository;
@@ -42,14 +41,11 @@ public class BetService : IBetService
         if (match.Status != MatchStatus.Scheduled)
             throw new InvalidOperationException(
                 "Este partido ya no acepta apuestas.");
-        //The last message for date wasn't clear enough
-        // and every date from the seeder gets old quickly enough
-        // which can lead to bad data testing.
-        //For that reason, I'm going to implement this cool new text
-        // and a developer feature for match soon.
+            
+        // Clarity message
         if(match.Date <= DateTime.UtcNow)
             throw new InvalidOperationException(
-            "Las fechas para apostar ya pasaron");
+            "Las fechas para apostar del partido ya pasaron.");
         // Rule #3: same pick on the same match only once
         if (await _betRepository.ExistsAsync(dto.MatchId, userId, dto.Pick))
             throw new InvalidOperationException(
@@ -86,6 +82,13 @@ public class BetService : IBetService
             OddsAtPlacement = oddsAtPlacement,
             Status = BetStatus.Pending
         };
+        _logger.LogInformation( 
+
+        "Bet placed: user {UserId} bet {Amount} on {Pick} " + 
+
+        "for match {MatchId} at odds {Odds}", 
+
+        userId, dto.Amount, dto.Pick, dto.MatchId, oddsAtPlacement); 
  
         await _betRepository.AddAsync(bet);   // SaveChangesAsync happens here
     }

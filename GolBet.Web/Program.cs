@@ -65,8 +65,17 @@ builder.Services.AddScoped<ITeamService, TeamService>();//To help MatchControlle
 builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddScoped<IBetService, BetService>();
 
-var app = builder.Build();
- 
+var app = builder.Build(); 
+
+// Unhandled exceptions (500): friendly page in production, 
+
+// full yellow stack trace while developing 
+
+if (!app.Environment.IsDevelopment()) 
+{ 
+    app.UseExceptionHandler("/Error/General"); 
+}
+
 // Seed the database on startup
 using (var scope = app.Services.CreateScope())
 {
@@ -87,14 +96,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
-app.UseStaticFiles();
+// Status codes without a body (404 and friends): re-execute 
+// the pipeline against our ErrorController 
+
+app.UseStatusCodePagesWithReExecute("/Error/{0}"); 
+app.UseHttpsRedirection(); 
+app.UseStaticFiles(); 
 app.UseSerilogRequestLogging(); 
-
-app.UseRouting();
-
-app.UseAuthentication();   // who are you?  (reads the cookie, builds User)
-app.UseAuthorization();    // may you do this?  (evaluates [Authorize])
+app.UseRouting(); 
+app.UseAuthentication(); // who are you?  (reads the cookie, builds User)
+app.UseAuthorization(); // may you do this?  (evaluates [Authorize])
 
 app.MapControllerRoute(
     name: "default",

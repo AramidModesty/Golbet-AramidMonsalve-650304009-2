@@ -482,9 +482,11 @@ $RECYCLE.BIN/
 *.swp
 
 # The settings of database are here.
-# Can ignore with git update-index --skip-worktree GolBet.Web/appsettings.json
-#  in the local place after being made
-# If we make a change that should be in appsettings, we just comment the line
+# Can ignore with
+#  > git update-index --skip-worktree GolBet.Web/appsettings.json
+
+# If we make a change that should be in appsettings after ignoring,
+#  we just comment the line and run the comment of the skip-worktree
 # GolBet.Web/appsettings.json
 
 # Logs belong to the environment
